@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TR ACADEMY</title>
+<meta name="claude:search" content="TR ACADEMY is an Uzbek-language app with 50 football drills, a small Uzbek, Persian and English library, illustrated football stories and a book maker. Users mark drills done, read and save books, write chapters and keep a profile. Dark blue design with green accents, made for phones.">
+<style>
+:root{--bg:#050b18;--card:#0e1a33;--line:#1f335c;--g:#2ee67a;--tx:#eaf2ff;--mut:#93a6c9}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 50% -10%,#12305e,var(--bg) 55%) fixed,var(--bg);color:var(--tx);font:16px/1.55 system-ui,sans-serif;padding-bottom:84px}
+main,header{max-width:640px;margin:auto;padding:14px}
+h1{margin:0;font-size:24px;letter-spacing:1px}h1 b{color:var(--g)}h2{font-size:20px;margin:6px 0 10px}h3{margin:0 0 4px;font-size:17px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0;animation:up .35s both}
+@keyframes up{from{transform:translateY(10px)}}
+button,select,input,textarea{font:inherit;color:var(--tx);background:#0a1428;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+input,textarea{width:100%;margin:5px 0}textarea{min-height:150px}
+button{cursor:pointer;transition:transform .15s,background .2s}button:active{transform:scale(.94)}
+button.on,button.pri{background:var(--g);color:#04210f;border-color:var(--g);font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.mut{color:var(--mut);font-size:14px}.tag{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:2px 9px;color:var(--mut)}
+.bar{height:10px;background:#0a1428;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--g);transition:width .5s}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#081126ee;border-top:1px solid var(--line);padding:6px}
+nav button{flex:1;border:0;background:none;font-size:11px;padding:6px 0;color:var(--mut)}nav button span{display:block;font-size:22px}nav button.on{background:#12305e;color:var(--g)}
+svg.art{width:100%;border-radius:12px;display:block}
+.tr{color:var(--g);font-size:15px}[dir=rtl]{text-align:right}
+.comic{border:4px solid #000;border-radius:8px;background:#fffdf2;color:#14161f;box-shadow:6px 6px 0 #000;padding:8px;margin:14px 6px 18px 0;animation:up .35s both}
+.comic .tr{color:#08713a}.comic .art{border:3px solid #000;border-radius:4px}
+.bubble{position:relative;border:3px solid #000;border-radius:18px;background:#fff;padding:8px 12px;margin:14px 2px 4px;font-weight:600}
+.bubble::before{content:"";position:absolute;top:-12px;left:28px;border:6px solid transparent;border-bottom:9px solid #000}
+.pow{display:inline-block;background:#ffe23d;color:#000;border:3px solid #000;padding:2px 12px;font-weight:900;transform:rotate(-3deg)}
+.time{font-size:64px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums}
+.paper{background:repeating-linear-gradient(#fffdf2 0 27px,#9ec5ee 27px 28px);color:#14161f;line-height:28px;border:3px solid #000;padding:0 10px 0 36px;box-shadow:inset 28px 0 #fffdf2,inset 30px 0 #e66}
+.dr,.run,.ps,.sh{animation:2.4s ease-in-out infinite alternate}.dr{animation-name:dr}.ps{animation-name:ps;animation-duration:1.2s}.sh{animation-name:sh;animation-direction:normal;animation-duration:1.8s}.run{animation-name:run;animation-duration:1.5s}
+@keyframes dr{0%{transform:translate(0,0)}25%{transform:translate(55px,-24px)}50%{transform:translate(110px,0)}75%{transform:translate(165px,-24px)}100%{transform:translate(220px,0)}}
+@keyframes ps{to{transform:translateX(196px)}}
+@keyframes sh{0%,25%{transform:translate(0,0)}70%,100%{transform:translate(200px,-62px)}}
+@keyframes run{to{transform:translateX(220px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>TR <b>ACADEMY</b> ⚽📚</h1><div class="mut">Mashq qil. O‘qi. Yarat.</div></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+const KEY='tracademy.v1';
+let S={done:{},read:{},saved:{},mine:[],own:[],notes:[],name:'',photo:'',age:1};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+let storeOK=true;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));storeOK=true}catch(e){storeOK=false;document.querySelector('header .mut').textContent='⚠️ Saqlab bo‘lmadi: ma’lumot sahifa yopilsa o‘chadi.'}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const AGES=['6–9','10–13','14–18'],POS=['LW','RW','ST','CM','CB'],CATS=['Dribling','Pas','Zarba','Tezlik'];
+
+/* "nomi|tavsif|hajm|yosh(0,1,2)|pozitsiya"; yosh: a=hammasi, b=10+, c=14+ ; * = hamma pozitsiya */
+const RAW=[
+[`Ichki qadam bilan olib yurish|Oyoqning ichki tomoni bilan mayda teginishlar qiling.|3×20 m|a|*
+Tashqi qadam bilan olib yurish|To‘pni tashqi tomon bilan yaqin ushlab yuguring.|3×20 m|a|*
+Konuslar orasida slalom|1 m oraliqdagi konuslarni aylanib o‘ting.|5 marta|a|LW RW ST CM
+Tagcharm bilan boshqarish|To‘pni tagcharm bilan o‘ngga-chapga dumalating.|3×40 soniya|a|*
+To‘pni tepib turish (juggling)|To‘pni yerga tushirmasdan tepib turing.|5 urinish|a|*
+Kvadrat ichida erkin dribling|10×10 m maydonda boshni ko‘tarib to‘p olib yuring.|3×1 daqiqa|a|*
+Kruyff burilishi|Zarba berayotgandek qilib, to‘pni tayanch oyoq orqasidan o‘tkazing.|3×8|b|LW RW CM
+Step-over fint|Oyoqni to‘p ustidan aylantirib, boshqa tomonga keting.|3×8|b|LW RW ST
+Ronaldo chop|Yugurib kelib to‘pni ikkala oyoq orasidan keskin buring.|3×8|c|LW RW
+La croqueta|To‘pni bir oyoqdan ikkinchisiga tez o‘tkazib raqibdan qoching.|3×10|b|CM LW RW
+1 ga 1 hujum|Sherikni aldab o‘tib, chiziqqa yetib boring.|8 urinish|b|LW RW ST
+To‘pni tana bilan himoyalash|Tanangizni raqib va to‘p orasiga qo‘ying.|4×20 soniya|b|ST CM CB
+Qanotdan markazga kirish|Chiziq bo‘ylab yurib, ichkariga keskin buriling.|3×6|b|LW RW`],
+[`Devorga pas|Devorga tepib, qaytgan to‘pni bir teginishda to‘xtating.|3×20|a|*
+Juftlikda qisqa pas|5–8 m masofada ichki qadam bilan pas bering.|3×25|a|*
+To‘pni qabul qilish|Sherik tashlagan to‘pni birinchi teginishda yumshoq oling.|3×15|a|*
+Darvozacha orqali pas|Ikki konus orasidan aniq pas o‘tkazing.|20 pas|a|*
+Uchburchak pas|Uch o‘yinchi pas berib, joy almashadi.|4×1 daqiqa|b|CM CB LW RW
+Rondo 4 ga 1|To‘rt kishi to‘pni o‘rtadagi o‘yinchidan saqlaydi.|5×2 daqiqa|b|*
+Bir-ikki (devorcha)|Pas bering, yuguring va qaytgan pasni oling.|3×10|b|CM ST LW RW
+Burilib qabul qilish|Pasni yarim burilib oling va oldinga keting.|3×12|b|CM ST
+Uzun pas|25–35 m masofaga to‘p tagidan aniq uzating.|3×10|c|CB CM
+Orqaga yorib pas|Himoya orqasiga yugurayotgan sherikka pas bering.|3×10|b|CM
+Kross (qanotdan uzatma)|Qanotdan jarima maydoniga to‘p oshiring.|3×10|b|LW RW
+Himoyadan chiqish pasi|Bosim ostida yarim himoyaga xavfsiz pas bering.|3×10|c|CB`],
+[`Turgan to‘pni nishonga tepish|Darvoza burchagidagi nishonni mo‘ljalga oling.|15 zarba|a|*
+Ichki qadam zarbasi|Kuchdan ko‘ra aniqlikka e’tibor bering.|3×10|a|*
+Yurib kelayotgan to‘pga zarba|Dumalayotgan to‘pni to‘xtatmasdan teping.|3×8|a|LW RW ST CM
+Kuchsiz oyoq bilan zarba|Faqat zaif oyoqda nishonga teping.|3×10|a|*
+Pod’yom (oyoq usti) zarbasi|To‘piqni qattiq tutib, to‘p markaziga uring.|3×10|b|ST CM LW RW
+Burib tepish|To‘pni ichki qadam bilan aylantirib uzoq burchakka yo‘llang.|3×8|b|LW RW CM
+Bir teginishda yakunlash|Uzatilgan to‘pni darhol darvozaga yo‘llang.|3×8|b|ST LW RW
+Burilib zarba|Orqa bilan qabul qiling, buriling va teping.|3×8|b|ST
+Darvozabonga qarshi 1 ga 1|Yaqinlashib, bo‘sh burchakni tanlang.|10 urinish|b|ST LW RW
+Uzoqdan zarba|18–22 m dan tanani to‘p ustida tutib teping.|3×6|c|CM
+Havodagi to‘pga zarba (volley)|Sherik tashlagan to‘pni havoda uring.|3×8|c|ST CM
+Bosh bilan to‘p qaytarish texnikasi|Yengil to‘p, kam takror; faqat murabbiy nazoratida.|2×4|c|CB ST`],
+[`Qisqa sprint|Joydan keskin start olib yuguring.|6×10 m|a|*
+Signal bo‘yicha start|Qarsak eshitilishi bilan turli holatdan yuguring.|8 marta|a|*
+Zinapoya (ladder) mashqi|Har katakka tez va yengil qadam qo‘ying.|5 marta|a|*
+Quvlashmachoq|Kichik maydonda yo‘nalishni tez o‘zgartiring.|4×1 daqiqa|a|*
+To‘p bilan sprint|To‘pni oldinga yumalatib maksimal tezlikda yuguring.|6×20 m|a|LW RW ST
+Mokkisimon yugurish|5 va 10 m chiziqlarga borib qayting.|5 marta|b|*
+T-test chaqqonlik|T shaklidagi konuslar bo‘ylab yuguring.|5 marta|b|*
+Orqaga yugurib burilish|Orqaga chekinib, keyin burilib sprint qiling.|8 marta|b|CB CM
+Yon qadamli himoya|Raqibga yuzlanib yon tomonga siljing.|4×30 soniya|b|CB CM
+Ofsayddan qochib yorib o‘tish|Chiziq bo‘ylab yurib, signalda orqaga yorib kiring.|8 marta|c|ST
+Takroriy sprintlar|Qisqa dam bilan ketma-ket sprint bajaring.|2×6×30 m|c|LW RW CM
+Vaqtga qarshi to‘pli aylana|Konuslar aylanasini sekundomer bilan o‘ting.|4 marta|a|*
+Sakrab, sprint qilish|Ikki marta yengil sakrab, darhol 10 m yuguring.|6 marta|b|CB ST`]];
+const D=RAW.flatMap((g,c)=>g[0].split('\n').map(l=>{const [n,d,r,a,p]=l.split('|');return{c,n,d,r,ages:a==='a'?[0,1,2]:a==='b'?[1,2]:[2],pos:p==='*'?POS:p.split(' ')}})).map((x,i)=>({...x,id:'d'+i}));
+
+const Q=`inside foot dribbling|outside foot dribbling|cone slalom dribbling|sole rolls ball mastery|juggling for beginners|dribbling in a square|cruyff turn|step over skill|ronaldo chop|la croqueta|1v1 attacking moves|shielding the ball|winger cutting inside
+wall passing drill|partner short passing|first touch control|gate passing drill|triangle passing drill|4v1 rondo|one two wall pass|receive and turn|long pass technique|through ball|crossing drill|playing out from the back pass
+shooting at targets|side foot finishing|shooting a moving ball|weak foot shooting|laces shot technique|curve shot|one touch finishing|turn and shoot|1v1 against goalkeeper|long range shooting|volley technique|youth heading technique
+short sprint technique|reaction start drill|agility ladder|tag agility game|sprinting with the ball|shuttle run|t test agility|backpedal turn and sprint|defensive side shuffle|runs in behind offside|repeated sprint training|dribbling circuit timed|jump and sprint drill`.split(/[|\n]/);
+const LANG={uz:'O‘zbekcha',fa:'فارسی',en:'English'};
+const B=[
+{id:'b1',t:{uz:'Kichik urug‘',fa:'دانهٔ کوچک',en:'The Little Seed'},p:[
+['Bir bola hovliga kichik urug‘ ekdi.','پسری دانه‌ای کوچک در حیاط کاشت.','A boy planted a small seed in the yard.'],
+['U har kuni suv quydi, lekin hech narsa ko‘rinmadi.','او هر روز به آن آب داد، اما چیزی دیده نشد.','He watered it every day, but nothing appeared.'],
+['Bir oy o‘tgach, yashil nihol bosh ko‘tardi.','پس از یک ماه، جوانه‌ای سبز سر برآورد.','After a month, a green sprout came up.'],
+['Bola tushundi: sabr ham mehnatning bir qismi.','پسر فهمید که صبر هم بخشی از تلاش است.','The boy understood that patience is part of hard work.']]},
+{id:'b2',t:{uz:'Kutubxonadagi to‘p',fa:'توپی در کتابخانه',en:'A Ball in the Library'},p:[
+['Nodira futbolni yaxshi ko‘rardi, kitob o‘qishni esa zerikarli deb o‘ylardi.','نادره فوتبال را دوست داشت و فکر می‌کرد کتاب خواندن خسته‌کننده است.','Nodira loved football and thought reading was boring.'],
+['Bir kuni uning to‘pi kutubxonaga dumalab kirdi.','روزی توپ او غلتید و وارد کتابخانه شد.','One day her ball rolled into the library.'],
+['U yerda buyuk jamoa haqidagi kitobni topdi.','آنجا کتابی دربارهٔ یک تیم بزرگ پیدا کرد.','There she found a book about a great team.'],
+['Endi u har mashqdan keyin o‘n bet o‘qiydi.','حالا بعد از هر تمرین ده صفحه می‌خواند.','Now she reads ten pages after every practice.']]},
+{id:'b3',t:{uz:'Ikki do‘st',fa:'دو دوست',en:'Two Friends'},p:[
+['Aziz tez yugurardi, Sami esa aniq pas berardi.','عزیز تند می‌دوید و سامی دقیق پاس می‌داد.','Aziz ran fast, and Sami passed accurately.'],
+['Har biri o‘zini eng yaxshi deb o‘ylardi.','هر کدام خود را بهترین می‌دانست.','Each thought he was the best.'],
+['Ular birga o‘ynamaguncha gol urolmadilar.','تا با هم بازی نکردند، نتوانستند گل بزنند.','They could not score until they played together.'],
+['O‘sha kundan beri ular bir jamoa.','از آن روز آن‌ها یک تیم هستند.','Since that day they have been one team.']]}];
+
+const AN=[
+{id:'a1',t:'Taha: Futbol orzusi',hair:'#2b1b12',shirt:'#2ee67a',num:7,ch:[
+['Eski to‘p','Tahaning bitta eski to‘pi bor edi. Har tong, hamma uxlayotganda, u ko‘chadagi devorga pas berardi. «Bir kun katta stadionda o‘ynayman», derdi u o‘ziga.'],
+['Sinov kuni','Akademiyaga yuzlab bola keldi. Taha hayajondan birinchi pasni noto‘g‘ri berdi. Keyin chuqur nafas oldi va o‘zi bilgan oddiy o‘yinni ko‘rsatdi.'],
+['Birinchi forma','Murabbiy unga yashil forma uzatdi. «Sen xato qilding, lekin to‘xtamading. Bizga shunday o‘yinchi kerak», dedi u.']]},
+{id:'a2',t:'Qora 10',hair:'#0b0b12',shirt:'#141a2b',num:10,ch:[
+['Sirli forma','Kiyinish xonasida qora rangli 10-raqamli forma osig‘liq turardi. Uni yillar davomida hech kim kiymagan edi. Kamron undan ko‘z uzolmadi.'],
+['Og‘ir raqam','Kamron formani kiydi va hamma undan mo‘jiza kutdi. U yolg‘iz o‘ynashga urinib, to‘pni qayta-qayta yo‘qotdi.'],
+['Haqiqiy 10','Finalda Kamron o‘zi urish o‘rniga bo‘sh turgan sherigiga pas berdi. Gol! O‘shanda u tushundi: 10-raqam jamoani o‘ynatadi.']]},
+{id:'a3',t:'Chempionlar akademiyasi',hair:'#c97a1e',shirt:'#2f7dff',num:9,ch:[
+['Yangi jamoa','Akademiyada beshta yangi o‘quvchi bor edi. Ular bir-birining ismini ham bilmasdi va maydonda har kim o‘zi uchun yugurardi.'],
+['Yomg‘irdagi mashq','Yomg‘ir yog‘di, hamma sirpanib yiqildi va birinchi marta birga kulishdi. O‘sha kundan pas berish osonlashdi.'],
+['Chempion kim?','Ular kubokni yutqazishdi. Ammo murabbiy kulib dedi: «Ertaga mashqqa kelgan odam chempion bo‘lishni boshlagan».']]}];
+
+const PIC={b1:{t:'Kichik urug‘',hair:'#5a3210',shirt:'#e0662f',num:1},b2:{t:'Kutubxonadagi to‘p',hair:'#14101c',shirt:'#b03bbd',num:8},b3:{t:'Ikki do‘st',hair:'#8a4b12',shirt:'#e02f4f',num:11}};
+/* original anime-uslubidagi rasm */
+const art=(b,i=0)=>{const sky=['#173b73','#4a2468','#0d4a4a'][i%3],x=[120,180,240][i%3];return `<svg class="art" viewBox="0 0 360 200" role="img" aria-label="${b.t} rasmi"><rect width="360" height="200" fill="${sky}"/><circle cx="${300-i*110}" cy="42" r="22" fill="#ffe9a8"/><path d="M0 150Q180 120 360 150V200H0Z" fill="#1f9e54"/><path d="M20 140V85H110V140" fill="none" stroke="#fff8" stroke-width="3"/><g transform="translate(${x} 0)"><path d="M-14 150l-10 34M14 150l14 32" stroke="#f2c29b" stroke-width="11" stroke-linecap="round"/><path d="M-26 104Q0 92 26 104L22 156H-22Z" fill="${b.shirt}" stroke="#fff" stroke-width="2"/><text y="138" fill="#fff" font-size="22" font-weight="800" text-anchor="middle">${b.num}</text><path d="M-23 110l-20 26M23 110l22 20" stroke="#f2c29b" stroke-width="9" stroke-linecap="round"/><circle cy="70" r="29" fill="#f2c29b"/><path d="M-33 72L-40 46-24 50-22 27-6 40 8 22 16 40 38 34 30 52 40 68 27 63 18 52 8 65 2 51-12 64-15 52-27 72Z" fill="${b.hair}"/><ellipse cx="-11" cy="74" rx="5" ry="7" fill="#15203a"/><ellipse cx="11" cy="74" rx="5" ry="7" fill="#15203a"/><circle cx="-9" cy="71" r="2" fill="#fff"/><circle cx="13" cy="71" r="2" fill="#fff"/><path d="M-6 87q6 5 12 0" stroke="#7a2e22" stroke-width="2" fill="none"/></g><circle cx="${x+58}" cy="177" r="14" fill="#fff"/><path d="M${x+58} 171l6 4-2 7h-8l-2-7z" fill="#111"/></svg>`};
+
+const man=(x,y,c)=>`<g transform="translate(${x} ${y})" stroke="#000" stroke-width="3" stroke-linecap="round"><path d="M0 20L-12 46M0 20L14 44M0-2L-17 12M0-2L17 8" fill="none"/><rect x="-10" y="-9" width="20" height="31" rx="7" fill="${c}"/><circle cy="-22" r="13" fill="#f2c29b"/><path d="M-13-25Q-8-42 5-35L15-37 12-23Q0-32-13-25Z" fill="#2b1b12"/></g>`;
+const ball=(x,y,cls)=>`<g class="${cls}"><circle cx="${x}" cy="${y}" r="9" fill="#fff" stroke="#000" stroke-width="3"/><circle cx="${x}" cy="${y}" r="3"/></g>`;
+const SAY=['To‘pni yaqin ushla!','Qarab, keyin pas ber!','Nishonni tanla!','Tez, lekin nazorat bilan!'];
+const scene=c=>{const cones=[95,150,205,260].map(x=>`<path d="M${x} 130l-9 24h18z" fill="#ff8a1f" stroke="#000" stroke-width="3"/>`).join('');
+const body=[cones+man(40,108,'#2ee67a')+ball(65,154,'dr'),man(55,112,'#2ee67a')+man(305,112,'#2f7dff')+ball(82,154,'ps'),'<path d="M262 158V62H345V158M262 82H345M262 104H345M262 126H345M290 62V158M318 62V158" fill="none" stroke="#fff" stroke-width="3"/>'+man(55,112,'#2ee67a')+ball(85,152,'sh'),cones+`<g class="run">${man(40,108,'#2ee67a')}</g><path d="M8 100h18M4 118h20M10 136h16" stroke="#fff" stroke-width="4"/>`][c];
+return `<svg class="art" viewBox="0 0 360 180" role="img" aria-label="${CATS[c]} harakati"><rect width="360" height="180" fill="#7fd0ff"/><rect y="90" width="360" height="90" fill="#27a95a"/>${body}<path d="M10 10H230V46H75L55 62 58 46H10Z" fill="#fff" stroke="#000" stroke-width="3"/><text x="20" y="33" font-size="15" font-weight="800" fill="#000">${SAY[c]}</text></svg>`};
+
+const VID={};
+const idb=(mode,fn)=>new Promise((ok,no)=>{const r=indexedDB.open('tracademy-video',1);r.onupgradeneeded=()=>r.result.createObjectStore('v');r.onerror=()=>no(r.error);r.onsuccess=()=>{const db=r.result,t=db.transaction('v',mode),q=fn(t.objectStore('v'));t.oncomplete=()=>{db.close();ok(q.result)};t.onabort=()=>{db.close();no(t.error)}}});
+function setVideo(id,blob){const v=document.createElement('video');v.controls=true;v.playsInline=true;v.src=URL.createObjectURL(blob);v.style.cssText='width:100%;border-radius:12px;max-height:60vh';VID[id]=v}
+function mountVideo(){const el=document.getElementById('vslot');if(!el)return;const id=el.dataset.id;
+const put=()=>{if(!VID[id]||!el.isConnected)return;const d=document.createElement('button');d.dataset.a='delvid';d.dataset.v=id;d.textContent=armed==='v'+id?'Aniq o‘chirilsinmi?':'Videoni o‘chirish';el.replaceChildren(VID[id],d)};
+if(VID[id])put();else idb('readonly',o=>o.get(id)).then(b=>{if(b){if(!VID[id])setVideo(id,b);put()}}).catch(()=>{})}
+const DUR=300;let T={id:null,left:DUR,end:0},ac=null;
+const fmt=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+const remain=()=>T.end?Math.max(0,Math.ceil((T.end-Date.now())/1000)):T.left;
+function beep(){try{[0,.3,.6].forEach(w=>{const o=ac.createOscillator();o.connect(ac.destination);o.frequency.value=880;o.start(ac.currentTime+w);o.stop(ac.currentTime+w+.18)})}catch(e){}}
+setInterval(()=>{if(!T.end)return;const n=remain(),el=document.getElementById('clock');if(el&&el.dataset.id===T.id)el.textContent=fmt(n);if(!n){T.end=0;T.left=0;S.done[T.id]=1;save();beep();if(tab==='football')render()}},250);
+
+const TABS=[['football','⚽','Mashqlar'],['books','📚','Kitoblar'],['anime','🎌','Anime'],['create','✍️','Yaratish'],['notes','📓','Daftar'],['profile','👤','Profil']];
+let tab='football',F={age:null,pos:'',cat:'',todo:false},lang='uz',trl='',open=null,armed='';
+const app=document.getElementById('app');
+const btn=(act,val,label,on)=>`<button data-a="${act}" data-v="${val}" class="${on?'on':''}">${label}</button>`;
+const opts=(list,cur,first)=>`<option value="">${first}</option>`+list.map(([v,l])=>`<option value="${v}" ${String(v)===String(cur)?'selected':''}>${l}</option>`).join('');
+const count=()=>D.filter(d=>S.done[d.id]).length;
+
+const V={
+football(){const x=D.find(d=>d.id===open);
+if(x){const mine=T.id===x.id,n=mine?remain():DUR,run=mine&&T.end;
+return `${btn('back','','← Mashqlar')}<div class="comic"><h2>${x.n}</h2>${scene(x.c)}<div class="bubble">${x.d} (${x.r})</div></div><div class="card"><div class="time" id="clock" data-id="${x.id}" role="timer">${fmt(n)}</div>${n?'<div class="mut" style="text-align:center">5 daqiqa. Charchasangiz, dam oling.</div>':'<div style="text-align:center"><span class="pow">GOL! Mashq bajarildi!</span></div>'}<div class="row" style="justify-content:center">${btn('start',x.id,run?'⏸ To‘xtatish':n&&n<DUR?'▶ Davom etish':'▶ Boshlash',true)}${btn('reset',x.id,'↺ Qaytadan')}</div></div><div class="card"><h3>🎬 Video</h3><div id="vslot" data-id="${x.id}"></div><label class="mut">O‘z videongizni qo‘shing<input type="file" id="vf" accept="video/*"></label><div class="mut" id="vmsg" role="status"></div><p><a style="color:var(--g)" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent('football '+Q[+x.id.slice(1)])}">▶ YouTube’da shu mashqni ko‘rish</a></p></div>`}
+const age=F.age??S.age;const L=D.filter(d=>(age===''||d.ages.includes(+age))&&(!F.pos||d.pos.includes(F.pos))&&(F.cat===''||d.c==F.cat)&&(!F.todo||!S.done[d.id]));
+return `<h2>Futbol akademiyasi</h2><div class="card">Bajarildi: <b>${count()} / ${D.length}</b><div class="bar"><i style="width:${count()/D.length*100}%"></i></div></div>
+<div class="row"><select data-f="age" aria-label="Yosh">${opts(AGES.map((a,i)=>[i,a+' yosh']),age,'Barcha yosh')}</select><select data-f="pos" aria-label="Pozitsiya">${opts(POS.map(p=>[p,p]),F.pos,'Pozitsiya')}</select><select data-f="cat" aria-label="Turi">${opts(CATS.map((c,i)=>[i,c]),F.cat,'Barcha tur')}</select>${btn('todo','','Qolganlari',F.todo)}</div>
+<div class="mut">${L.length} ta mashq. Avval 5–10 daqiqa qizining, og‘riq sezsangiz to‘xtang.</div>`+
+(L.map(d=>`<div class="card" style="animation:none"><h3>${d.n}</h3><div>${d.d}</div><div class="row">${btn('open',d.id,'▶ 5 daqiqa')}<span class="tag">${CATS[d.c]}</span><span class="tag">${d.r}</span><span class="tag">${d.pos.length===5?'Hamma':d.pos.join(' ')}</span>${btn('done',d.id,S.done[d.id]?'✓ Bajarildi':'Bajarildi deb belgilash',S.done[d.id])}</div></div>`).join('')||'<div class="card">Bu tanlovda mashq yo‘q.</div>')},
+
+books(){const all=[...B,...S.own];const b=all.find(x=>x.id===open);
+if(b){const own=!b.p;const i=['uz','fa','en'].indexOf(lang),j=['uz','fa','en'].indexOf(trl);
+return `${btn('back','','← Orqaga')}<div class="comic"><h2>${own?esc(b.t):b.t[lang]}</h2>${own?`<div dir="auto" style="white-space:pre-wrap">${esc(b.text)}</div>`:
+`<div class="row"><span class="mut">Tarjima:</span>${Object.keys(LANG).filter(k=>k!==lang).map(k=>btn('trl',k,LANG[k],trl===k)).join('')}</div>`+b.p.map((p,k)=>`<div class="comic">${art(PIC[b.id],k)}<div class="bubble" dir="${lang==='fa'?'rtl':'ltr'}">${p[i]}${trl&&trl!==lang?`<div class="tr" dir="${trl==='fa'?'rtl':'ltr'}">${p[j]}</div>`:''}</div></div>`).join('')}
+<div class="row">${btn('read',b.id,S.read[b.id]?'✓ O‘qildi':'O‘qib bo‘ldim',S.read[b.id])}${btn('fav',b.id,S.saved[b.id]?'★ Saqlangan':'☆ Saqlash',S.saved[b.id])}${own?btn('delown',b.id,armed===b.id?'Aniq o‘chirilsinmi?':'O‘chirish'):''}</div></div>`}
+return `<h2>Elektron kutubxona</h2><div class="row">${Object.entries(LANG).map(([k,l])=>btn('lang',k,l,lang===k)).join('')}</div>`+
+B.map(x=>`<div class="card"><h3 dir="auto">${x.t[lang]} ${S.saved[x.id]?'★':''}</h3><div class="row">${btn('open',x.id,'O‘qish')}${S.read[x.id]?'<span class="tag">✓ o‘qilgan</span>':''}</div></div>`).join('')+
+`<h2>Mening javonim</h2>`+S.own.map(x=>`<div class="card"><h3 dir="auto">${esc(x.t)} ${S.saved[x.id]?'★':''}</h3>${btn('open',x.id,'O‘qish')}</div>`).join('')+
+`<div class="card"><h3>Matn saqlash</h3><div class="mut">O‘zingiz yozgan yoki bepul tarqatiladigan matnni joylang.</div><input id="ot" placeholder="Kitob nomi" dir="auto"><textarea id="ox" placeholder="Matn" dir="auto"></textarea>${btn('addown','','Javonga qo‘shish')}</div>`},
+
+anime(){const b=AN.find(x=>x.id===open);
+if(b)return `${btn('back','','← Orqaga')}<h2>${b.t}</h2>`+b.ch.map((c,i)=>`<div class="comic"><span class="pow">${i+1}-bob. ${c[0]}</span>${art(b,i)}<div class="bubble">${c[1]}</div></div>`).join('')+`<div class="row">${btn('read',b.id,S.read[b.id]?'✓ O‘qildi':'O‘qib bo‘ldim',S.read[b.id])}${btn('fav',b.id,S.saved[b.id]?'★ Saqlangan':'☆ Saqlash',S.saved[b.id])}</div>`;
+return `<h2>Anime kitoblar</h2>`+AN.map(x=>`<div class="card">${art(x)}<h3>${x.t} ${S.saved[x.id]?'★':''}</h3><div class="row">${btn('open',x.id,'O‘qish')}<span class="tag">${x.ch.length} bob</span></div></div>`).join('')},
+
+create(){const b=S.mine.find(x=>x.id===open);
+if(b)return `${btn('back','','← Kitoblarim')}<div class="card"><label>Kitob nomi<input id="bt" data-e="title" value="${esc(b.t)}" dir="auto"></label></div>`+b.ch.map((c,i)=>`<div class="card"><label>${i+1}-bob nomi<input id="n${i}" data-e="n" data-i="${i}" value="${esc(c.n)}" dir="auto"></label><textarea id="x${i}" data-e="x" data-i="${i}" placeholder="Bob matni..." aria-label="${i+1}-bob matni" dir="auto">${esc(c.x)}</textarea>${btn('delch',i,armed==='ch'+i?'Aniq o‘chirilsinmi?':'Bobni o‘chirish')}</div>`).join('')+
+`<div class="row">${btn('addch','','+ Yangi bob')}<button class="pri" data-a="savebook">Saqlash</button>${btn('delbook',b.id,armed===b.id?'Aniq o‘chirilsinmi?':'Kitobni o‘chirish')}</div><div class="mut" id="msg">Yozganlaringiz avtomatik saqlanadi.</div>`;
+return `<h2>O‘z kitobingni yarat</h2><div class="card"><input id="nt" placeholder="Kitob nomi" dir="auto"><button class="pri" data-a="newbook">Yaratish</button></div>`+S.mine.map(x=>`<div class="card"><h3 dir="auto">${esc(x.t)||'Nomsiz'}</h3><div class="row">${btn('open',x.id,'Davom ettirish')}<span class="tag">${x.ch.length} bob</span></div></div>`).join('')},
+
+notes(){return `<h2>Daftarim</h2>${btn('addnote','','+ Yangi sahifa',true)}`+(S.notes.map((n,i)=>`<div class="comic"><span class="pow">${esc(n.d)}</span><textarea class="paper" id="nn${i}" data-e="note" data-i="${i}" aria-label="Daftar sahifasi" placeholder="Bugun nima mashq qildim..." dir="auto">${esc(n.x)}</textarea>${btn('delnote',i,armed==='nt'+i?'Aniq o‘chirilsinmi?':'O‘chirish')}</div>`).join('')||'<div class="card">Daftar bo‘sh. Yangi sahifa oching.</div>')},
+
+profile(){const read=[...B.map(b=>[b.id,b.t.uz]),...AN.map(b=>[b.id,b.t]),...S.own.map(b=>[b.id,b.t])].filter(([id])=>S.read[id]);
+return `<h2>Mening profilim</h2><div class="card" style="text-align:center">${S.photo.startsWith('data:image/')?`<img src="${esc(S.photo)}" alt="Profil rasmi" style="width:110px;height:110px;border-radius:50%;object-fit:cover;border:3px solid var(--g)">`:'<div style="font-size:72px">🧑‍🎓</div>'}
+<label class="mut">Profil rasmi<input type="file" id="ph" accept="image/*"></label><input id="nm" data-e="name" placeholder="Ismingiz" value="${esc(S.name)}" dir="auto"><div class="row">${AGES.map((a,i)=>btn('myage',i,a+' yosh',S.age===i)).join('')}</div></div>
+<div class="card"><h3>Mashqlar: ${count()} / ${D.length}</h3>`+CATS.map((c,i)=>{const t=D.filter(d=>d.c===i),n=t.filter(d=>S.done[d.id]).length;return `<div>${c}: ${n}/${t.length}<div class="bar"><i style="width:${n/t.length*100}%"></i></div></div>`}).join('')+
+`</div><div class="card"><h3>O‘qilgan kitoblar: ${read.length}</h3>${read.map(([,t])=>`<div dir="auto">✓ ${esc(t)}</div>`).join('')||'<div class="mut">Hali yo‘q. Kutubxonadan birini tanlang.</div>'}</div><div class="mut">Ma’lumotlar faqat shu qurilmadagi brauzerda saqlanadi.</div>`}};
+
+function render(){app.innerHTML=V[tab]();mountVideo();document.getElementById('nav').innerHTML=TABS.map(([k,i,l])=>`<button data-a="tab" data-v="${k}" class="${k===tab?'on':''}"><span>${i}</span>${l}</button>`).join('')}
+const uid=()=>'u'+Date.now().toString(36);
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,v=el.dataset.v,y=scrollY;let top=false;
+const book=()=>S.mine.find(x=>x.id===open);
+const confirmed=k=>{if(armed===k){armed='';return true}armed=k;return false};
+if(!a.startsWith('del'))armed='';
+if(a==='tab'){tab=v;open=null;top=true;try{history.replaceState(null,'','#'+v)}catch(e){}}
+else if(a==='open'){open=v;trl='';top=true}
+else if(a==='back'){open=null;top=true}
+else if(a==='done'||a==='read'||a==='fav'){const m=a==='fav'?S.saved:S[a];m[v]?delete m[v]:m[v]=1}
+else if(a==='start'){if(T.id!==v)T={id:v,left:DUR,end:0};if(T.end){T.left=remain();T.end=0}else{T.end=Date.now()+(T.left||DUR)*1000;try{ac=ac||new AudioContext();ac.resume()}catch(e){}}}
+else if(a==='reset')T={id:v,left:DUR,end:0};
+else if(a==='addnote')S.notes.unshift({d:new Date().toLocaleDateString('en-GB'),x:''});
+else if(a==='delnote'){if(confirmed('nt'+v))S.notes.splice(+v,1)}
+else if(a==='delvid'){if(confirmed('v'+v)){delete VID[v];idb('readwrite',o=>o.delete(v)).catch(()=>{})}}
+else if(a==='todo')F.todo=!F.todo;
+else if(a==='lang')lang=v;
+else if(a==='trl')trl=trl===v?'':v;
+else if(a==='myage'){S.age=+v;F.age=null}
+else if(a==='addown'){const t=document.getElementById('ot').value.trim(),x=document.getElementById('ox').value.trim();if(!t||!x){el.textContent='Nom va matnni yozing';return}S.own.push({id:uid(),t,text:x})}
+else if(a==='delown'){if(confirmed(v)){S.own=S.own.filter(x=>x.id!==v);delete S.read[v];delete S.saved[v];open=null}}
+else if(a==='newbook'){const t=document.getElementById('nt').value.trim();if(!t){el.textContent='Avval nom yozing';return}const id=uid();S.mine.push({id,t,ch:[{n:'',x:''}]});open=id}
+else if(a==='addch')book().ch.push({n:'',x:''});
+else if(a==='delch'){if(confirmed('ch'+v))book().ch.splice(+v,1)}
+else if(a==='delbook'){if(confirmed(v)){S.mine=S.mine.filter(x=>x.id!==v);open=null}}
+else if(a==='savebook'){save();document.getElementById('msg').textContent=storeOK?'✓ Kitob saqlandi':'Saqlab bo‘lmadi. Matnni nusxalab oling.';return}
+save();render();scrollTo(0,top?0:y)});
+document.addEventListener('input',e=>{const k=e.target.dataset.e;if(!k)return;const v=e.target.value,b=S.mine.find(x=>x.id===open);
+if(k==='note')S.notes[e.target.dataset.i].x=v;else if(k==='name')S.name=v;else if(k==='title')b.t=v;else b.ch[e.target.dataset.i][k]=v;save()});
+document.addEventListener('change',e=>{const f=e.target.dataset.f;if(f){F[f]=e.target.value;render();return}
+if(e.target.id==='vf'&&e.target.files[0]){const f=e.target.files[0],id=document.getElementById('vslot').dataset.id,msg=t=>{const m=document.getElementById('vmsg');if(m)m.textContent=t};setVideo(id,f);mountVideo();msg('Saqlanmoqda...');idb('readwrite',o=>o.put(f,id)).then(()=>msg('✓ Video saqlandi')).catch(()=>msg('Video saqlanmadi: sahifa yopilsa o‘chadi.'))}
+if(e.target.id==='ph'&&e.target.files[0]){const img=new Image(),url=URL.createObjectURL(e.target.files[0]);img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;const s=Math.min(img.width,img.height);c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,256,256);S.photo=c.toDataURL('image/jpeg',.82);URL.revokeObjectURL(url);save();render()};img.src=url}});
+const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h))tab=h;
+render();
+</script>
+</body>
+</html>
